@@ -1,0 +1,161 @@
+{% extends 'industry_tool/base.html' %}
+{% load i18n %}
+
+{% block details %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="mb-1" style="font-weight: 700; font-size: 2.5rem;">{% translate "Available Jobs" %}</h1>
+                    <p class="text-muted mb-0">{% translate "Browse and claim manufacturing jobs" %}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if messages %}
+    <div class="row mb-4">
+        <div class="col-12">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show border-0" role="alert" style="border-radius: 12px;">
+                <i class="fas fa-info-circle me-2"></i>{{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if approved_jobs %}
+    <div class="row g-4">
+        {% for job in approved_jobs %}
+        <div class="col-lg-4 col-md-6">
+            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; overflow: hidden; transition: all 0.3s;">
+                <div class="card-body p-4">
+                    <h5 class="card-title mb-3" style="font-weight: 600;">{{ job.item_name }}</h5>
+                    
+                    <div class="mb-3">
+                        <small class="text-muted">Blueprint</small>
+                        <p class="mb-0"><strong>{{ job.blueprint.name }}</strong></p>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted">Available</small>
+                            <p class="mb-0">
+                                <strong style="font-size: 18px;">{{ job.remaining_quantity }}</strong>
+                                <span class="text-muted">/{{ job.quantity }}</span>
+                            </p>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Build Time</small>
+                            <p class="mb-0">
+                                <strong>
+                                    {% if job.blueprint.build_time_seconds %}
+                                    {{ job.blueprint.build_time_seconds|floatformat:0 }}s
+                                    {% else %}
+                                    N/A
+                                    {% endif %}
+                                </strong>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-light border-0 p-2 mb-3">
+                        <small class="text-muted">
+                            <i class="fas fa-user me-1"></i>Submitted by <strong>{{ job.created_by.username }}</strong>
+                        </small>
+                    </div>
+
+                    {% if job.notes %}
+                    <div class="alert alert-info border-0 small p-2 mb-3">
+                        <strong>Notes:</strong> {{ job.notes|truncatewords:20 }}
+                    </div>
+                    {% endif %}
+
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'industry_tool:job_detail' job.pk %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i> View Details
+                        </a>
+                        {% if job.remaining_quantity > 0 %}
+                        <button class="btn btn-success btn-sm" data-bs-toggle="modal" 
+                                data-bs-target="#claimModal{{ job.pk }}">
+                            <i class="fas fa-plus-circle me-1"></i> Claim Job
+                        </button>
+                        {% else %}
+                        <button class="btn btn-secondary btn-sm" disabled>
+                            <i class="fas fa-check-circle me-1"></i> Complete
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Claim Modal -->
+        <div class="modal fade" id="claimModal{{ job.pk }}" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content border-0" style="border-radius: 12px;">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title" style="font-weight: 600;">Claim {{ job.item_name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form method="post" action="{% url 'industry_tool:claim_job' job.pk %}">
+                        {% csrf_token %}
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label for="quantity{{ job.pk }}" class="form-label" style="font-weight: 500;">
+                                    {% translate "Quantity to Claim" %}
+                                    <small class="text-muted">(max {{ job.remaining_quantity }})</small>
+                                </label>
+                                <input type="number" class="form-control" style="border-radius: 6px;"
+                                       id="quantity{{ job.pk }}" name="quantity"
+                                       min="1" max="{{ job.remaining_quantity }}" 
+                                       value="1" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="lines{{ job.pk }}" class="form-label" style="font-weight: 500;">
+                                    {% translate "Industry Lines Required" %}
+                                </label>
+                                <input type="number" class="form-control" style="border-radius: 6px;"
+                                       id="lines{{ job.pk }}" name="lines"
+                                       min="1" value="1" required>
+                                <small class="form-text text-muted">
+                                    How many industry lines will you use for this job?
+                                </small>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-0 pt-0">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                                {% translate "Cancel" %}
+                            </button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-check me-1"></i> {% translate "Claim" %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="alert alert-info border-0" style="border-radius: 12px; padding: 2rem; text-align: center;">
+                <i class="fas fa-inbox me-2" style="font-size: 24px;"></i>
+                {% translate "No approved jobs available for claiming yet." %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1) !important;
+    }
+</style>
+{% endblock %}

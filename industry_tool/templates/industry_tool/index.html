@@ -1,0 +1,262 @@
+{% extends 'industry_tool/base.html' %}
+
+{% load i18n %}
+{% load humanize %}
+
+{% block details %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="mb-1" style="font-weight: 700; font-size: 2.5rem;">{% translate "Manufacturing Dashboard" %}</h1>
+                    <p class="text-muted mb-0">{% translate "Manage your industry operations" %}</p>
+                </div>
+                <a href="{% url 'industry_tool:submit_job' %}" class="btn btn-lg btn-primary" style="border-radius: 8px; padding: 12px 28px;">
+                    <i class="fas fa-plus"></i> {% translate "New Job" %}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Metrics -->
+    <div class="row g-4 mb-5">
+        <!-- Total Blueprints -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; overflow: hidden;">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="text-muted mb-0">{% translate "Blueprints" %}</h6>
+                        <i class="fas fa-blueprint text-primary" style="font-size: 24px; opacity: 0.3;"></i>
+                    </div>
+                    <h2 class="mb-3" style="font-weight: 700;">{{ total_blueprints }}</h2>
+                    <a href="{% url 'industry_tool:blueprints_list' %}" class="btn btn-sm btn-outline-primary">
+                        {% translate "Browse" %} <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Jobs -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; overflow: hidden;">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="text-muted mb-0">{% translate "Active Jobs" %}</h6>
+                        <i class="fas fa-hammer text-success" style="font-size: 24px; opacity: 0.3;"></i>
+                    </div>
+                    <h2 class="mb-3" style="font-weight: 700;">{{ total_jobs }}</h2>
+                    <a href="{% url 'industry_tool:jobs_available' %}" class="btn btn-sm btn-outline-success">
+                        {% translate "Browse" %} <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- My Claims -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; overflow: hidden;">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="text-muted mb-0">{% translate "My Claims" %}</h6>
+                        <i class="fas fa-tasks text-info" style="font-size: 24px; opacity: 0.3;"></i>
+                    </div>
+                    <h2 class="mb-3" style="font-weight: 700;">{{ my_claims }}</h2>
+                    <a href="{% url 'industry_tool:my_claims' %}" class="btn btn-sm btn-outline-info">
+                        {% translate "View" %} <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Approval -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; overflow: hidden;">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="text-muted mb-0">{% translate "Pending Review" %}</h6>
+                        <i class="fas fa-clock text-warning" style="font-size: 24px; opacity: 0.3;"></i>
+                    </div>
+                    <h2 class="mb-3" style="font-weight: 700;">{{ pending_approval }}</h2>
+                    {% if pending_approval > 0 and perms.industry_tool.approve_job %}
+                    <a href="{% url 'industry_tool:jobs_pending_approval' %}" class="btn btn-sm btn-outline-warning">
+                        {% translate "Review" %} <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                    {% else %}
+                    <span class="text-muted small">{% translate "No pending jobs" %}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Jobs Section -->
+    {% if recent_jobs %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden;">
+                <div class="card-header bg-white border-bottom p-4">
+                    <h5 class="mb-0" style="font-weight: 600;">{% translate "Recent Activity" %}</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="px-4 py-3">{% translate "Item" %}</th>
+                                <th class="px-4 py-3">{% translate "Quantity" %}</th>
+                                <th class="px-4 py-3">{% translate "Status" %}</th>
+                                <th class="px-4 py-3">{% translate "Progress" %}</th>
+                                <th class="px-4 py-3">{% translate "Action" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for job_item in recent_jobs %}
+                            <tr>
+                                <td class="px-4 py-3">
+                                    <strong>{{ job_item.job.item_name }}</strong>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span class="badge bg-light text-dark">{{ job_item.job.quantity }}</span>
+                                </td>
+                                <td class="px-4 py-3">
+                                    {% if job_item.display_status == 'APPROVED' %}
+                                    <span class="badge bg-success">Approved</span>
+                                    {% elif job_item.display_status == 'CLAIMED' %}
+                                    <span class="badge bg-info">Claimed</span>
+                                    {% elif job_item.display_status == 'BUILDING' %}
+                                    <span class="badge bg-warning">Building</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3" style="min-width: 200px;">
+                                    {% with job_item.job.total_claimed_quantity as claimed %}
+                                    {% if job_item.job.quantity > 0 %}
+                                        {% widthratio claimed job_item.job.quantity 100 as progress_pct %}
+                                        <div class="progress" style="height: 24px; border-radius: 6px;">
+                                            <div class="progress-bar bg-success" style="width: {{ progress_pct }}%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: white;">
+                                                {{ claimed }}/{{ job_item.job.quantity }}
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                    <div class="progress" style="height: 24px; border-radius: 6px;">
+                                        <div class="progress-bar" style="width: 0%;">
+                                            0/{{ job_item.job.quantity }}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    {% endwith %}
+                                </td>
+                                <td class="px-4 py-3">
+                                    <a href="{% url 'industry_tool:job_detail' job_item.job.id %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i> {% translate "View" %}
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="alert alert-info border-0" style="border-radius: 12px; padding: 2rem;">
+                <i class="fas fa-info-circle me-2"></i>
+                {% translate "No active jobs yet. Create one to get started!" %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Your Build History Section -->
+    {% if user_build_history %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden;">
+                <div class="card-header bg-white border-bottom p-4">
+                    <h5 class="mb-0" style="font-weight: 600;">{% translate "Your Build History" %}</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="px-4 py-3">{% translate "Item" %}</th>
+                                <th class="px-4 py-3">{% translate "Blueprint" %}</th>
+                                <th class="px-4 py-3">{% translate "Quantity" %}</th>
+                                <th class="px-4 py-3">{% translate "Lines" %}</th>
+                                <th class="px-4 py-3">{% translate "Status" %}</th>
+                                <th class="px-4 py-3">{% translate "Claimed" %}</th>
+                                <th class="px-4 py-3">{% translate "Action" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for claim in user_build_history %}
+                            <tr>
+                                <td class="px-4 py-3">
+                                    <strong>{{ claim.build_job.item_name }}</strong>
+                                </td>
+                                <td class="px-4 py-3">{{ claim.build_job.blueprint.name }}</td>
+                                <td class="px-4 py-3">
+                                    <span class="badge bg-light text-dark">{{ claim.quantity }}</span>
+                                </td>
+                                <td class="px-4 py-3">{{ claim.lines_required }}</td>
+                                <td class="px-4 py-3">
+                                    {% if claim.status == 'ACTIVE' %}
+                                    <span class="badge bg-info">Active</span>
+                                    {% elif claim.status == 'IN_PROGRESS' %}
+                                    <span class="badge bg-warning">Building</span>
+                                    {% elif claim.status == 'COMPLETED' %}
+                                    <span class="badge bg-success">Complete</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ claim.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3 text-muted small">{{ claim.claimed_at|date:"M d, Y" }}</td>
+                                <td class="px-4 py-3">
+                                    <a href="{% url 'industry_tool:my_claims' %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-list"></i> {% translate "All Claims" %}
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .card:hover {
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1) !important;
+    }
+    
+    .btn {
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+    
+    .btn-outline-primary:hover {
+        transform: translateX(2px);
+    }
+    
+    .progress-bar {
+        transition: width 0.3s ease;
+    }
+    
+    table tbody tr:hover {
+        background-color: rgba(0, 0, 0, 0.02);
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,238 @@
+{% extends 'industry_tool/base.html' %}
+{% load i18n %}
+
+{% block details %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>{{ build_request.name }}</h2>
+                    <span class="badge bg-{{ build_request.status|lower }} me-2">
+                        {{ build_request.get_status_display }}
+                    </span>
+                    {% if build_request.priority == "HIGH" %}
+                    <span class="badge bg-danger">High Priority</span>
+                    {% endif %}
+                </div>
+                <a href="{% url 'industry_tool:build_request_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to List
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Request Info -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>{% translate "Request Information" %}</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Created by:</strong> {{ build_request.created_by.username }}</p>
+                    <p><strong>Created:</strong> {{ build_request.created_at|date:"Y-m-d H:i" }}</p>
+                    {% if build_request.structure %}
+                    <p><strong>Structure:</strong> {{ build_request.structure.name }}</p>
+                    {% endif %}
+                    {% if build_request.approved_by %}
+                    <p><strong>Approved by:</strong> {{ build_request.approved_by.username }}</p>
+                    <p><strong>Approved:</strong> {{ build_request.approved_at|date:"Y-m-d H:i" }}</p>
+                    {% endif %}
+                    {% if build_request.notes %}
+                    <p><strong>Notes:</strong><br>{{ build_request.notes|linebreaks }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>{% translate "Summary" %}</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Total Items:</strong> {{ build_request.total_items }}</p>
+                    <p><strong>Total Builds:</strong> {{ build_request.total_builds }}</p>
+                    {% if build_request.total_material_cost %}
+                    <p><strong>Material Cost:</strong> {{ build_request.total_material_cost|floatformat:2 }} ISK</p>
+                    {% endif %}
+                    {% if build_request.quoted_price %}
+                    <p><strong>Quoted Price:</strong> {{ build_request.quoted_price|floatformat:2 }} ISK</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items in Request -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5>{% translate "Items to Build" %}</h5>
+                    {% if can_edit %}
+                    <a href="{% url 'industry_tool:build_request_add_item' build_request.pk %}" 
+                       class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus"></i> Add Item
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if items %}
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Blueprint</th>
+                                <th>Quantity</th>
+                                <th>ME Level</th>
+                                <th>Unit Cost</th>
+                                <th>Total Cost</th>
+                                {% if can_edit %}
+                                <th>Actions</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td>{{ item.item_name }}</td>
+                                <td>{{ item.blueprint.name }}</td>
+                                <td>{{ item.quantity }}</td>
+                                <td>{{ item.get_effective_me }}</td>
+                                <td>
+                                    {% if item.unit_material_cost %}
+                                    {{ item.unit_material_cost|floatformat:2 }} ISK
+                                    {% else %}-{% endif %}
+                                </td>
+                                <td>
+                                    {% if item.total_material_cost %}
+                                    {{ item.total_material_cost|floatformat:2 }} ISK
+                                    {% else %}-{% endif %}
+                                </td>
+                                {% if can_edit %}
+                                <td>
+                                    <form method="post" 
+                                          action="{% url 'industry_tool:build_request_remove_item' build_request.pk item.pk %}"
+                                          style="display: inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-danger"
+                                                onclick="return confirm('Remove this item?');">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <p class="text-muted">No items added yet. Click "Add Item" to get started.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Material Requirements -->
+    {% if materials_calculated %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>{% translate "Material Requirements" %}</h5>
+                </div>
+                <div class="card-body">
+                    {% if materials %}
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Type</th>
+                                <th>Required</th>
+                                <th>In Stock</th>
+                                <th>Needed</th>
+                                <th>Unit Price</th>
+                                <th>Total Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for material in materials %}
+                            <tr>
+                                <td>{{ material.material_name }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">
+                                        {{ material.get_requirement_type_display }}
+                                    </span>
+                                </td>
+                                <td>{{ material.quantity_required|floatformat:0 }}</td>
+                                <td>{{ material.quantity_in_stock|floatformat:0 }}</td>
+                                <td>
+                                    {% if material.quantity_needed > 0 %}
+                                    <span class="text-danger">{{ material.quantity_needed|floatformat:0 }}</span>
+                                    {% else %}
+                                    <span class="text-success">0</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if material.unit_price %}
+                                    {{ material.unit_price|floatformat:2 }}
+                                    {% else %}-{% endif %}
+                                </td>
+                                <td>
+                                    {% if material.total_cost %}
+                                    {{ material.total_cost|floatformat:2 }}
+                                    {% else %}-{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <p class="text-muted">No materials calculated yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    {% if build_request.status == "DRAFT" %}
+                        {% if items %}
+                        <form method="post" action="{% url 'industry_tool:build_request_submit_approval' build_request.pk %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-check"></i> Submit for Approval
+                            </button>
+                        </form>
+                        {% else %}
+                        <button class="btn btn-primary" disabled>
+                            Add items before submitting
+                        </button>
+                        {% endif %}
+                    {% elif build_request.status == "PENDING_APPROVAL" and can_approve %}
+                        <form method="post" action="{% url 'industry_tool:build_request_approve' build_request.pk %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-thumbs-up"></i> Approve Request
+                            </button>
+                        </form>
+                    {% elif build_request.status == "APPROVED" %}
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i>
+                            This build request has been approved and is ready for claiming.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'industry_tool/base.html' %}
+{% load i18n %}
+
+{% block details %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h2>{% translate "Create Build Request" %}</h2>
+            
+            <div class="card mt-4">
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="name" class="form-label">{% translate "Request Name" %} *</label>
+                            <input type="text" class="form-control" id="name" name="name" required 
+                                   placeholder="e.g., '10x Cerberus Fleet Fit'">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="priority" class="form-label">{% translate "Priority" %}</label>
+                            <select class="form-select" id="priority" name="priority">
+                                <option value="NORMAL">Normal</option>
+                                <option value="HIGH">High Priority</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="structure" class="form-label">{% translate "Manufacturing Structure" %}</label>
+                            <select class="form-select" id="structure" name="structure">
+                                <option value="">Use default structure</option>
+                                {% for structure in structures %}
+                                <option value="{{ structure.pk }}">
+                                    {{ structure.name }} ({{ structure.system }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <small class="form-text text-muted">
+                                Structure determines ME bonuses and tax calculations
+                            </small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">{% translate "Notes" %}</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3"
+                                      placeholder="Optional notes about this build request"></textarea>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'industry_tool:build_request_list' %}" class="btn btn-secondary">
+                                {% translate "Cancel" %}
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                {% translate "Create Request" %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

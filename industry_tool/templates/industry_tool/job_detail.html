@@ -1,0 +1,143 @@
+{% extends 'industry_tool/base.html' %}
+{% load i18n %}
+
+{% block details %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2>{{ job.item_name }} x{{ job.quantity }}</h2>
+                    <span class="badge bg-{{ job.status|lower }}">{{ job.get_status_display }}</span>
+                    {% if job.priority == "HIGH" %}
+                    <span class="badge bg-danger">High Priority</span>
+                    {% endif %}
+                </div>
+                <a href="{% url 'industry_tool:index' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>{% translate "Job Information" %}</h5>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Blueprint:</strong> {{ job.blueprint.name }}</p>
+                            <p><strong>Item:</strong> {{ job.item_name }}</p>
+                            <p><strong>Quantity:</strong> {{ job.quantity }}</p>
+                            <p><strong>Created by:</strong> {{ job.created_by.username }}</p>
+                            <p><strong>Created:</strong> {{ job.created_at|date:"Y-m-d H:i" }}</p>
+                            {% if job.approved_by %}
+                            <p><strong>Approved by:</strong> {{ job.approved_by.username }}</p>
+                            {% endif %}
+                            {% if job.notes %}
+                            <p><strong>Notes:</strong><br>{{ job.notes|linebreaks }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>{% translate "Claim Summary" %}</h5>
+                        </div>
+                        <div class="card-body">
+                            <p>
+                                <strong>Total Claimed:</strong> 
+                                <span class="badge bg-info">{{ job.total_claimed_quantity }}</span>
+                            </p>
+                            <p>
+                                <strong>Remaining:</strong>
+                                {% if job.remaining_quantity > 0 %}
+                                <span class="badge bg-warning">{{ job.remaining_quantity }}</span>
+                                {% else %}
+                                <span class="badge bg-success">COMPLETE</span>
+                                {% endif %}
+                            </p>
+                            {% if job.build_cost %}
+                            <p><strong>Build Cost:</strong> {{ job.build_cost|floatformat:2 }} ISK</p>
+                            {% endif %}
+                            {% if job.sell_price %}
+                            <p><strong>Quoted Price:</strong> {{ job.sell_price|floatformat:2 }} ISK</p>
+                            {% endif %}
+                            {% if job.profit %}
+                            <p><strong>Profit:</strong> {{ job.profit|floatformat:2 }} ISK</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if claims %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>{% translate "Build Claims" %}</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Claimed By</th>
+                                <th>Quantity</th>
+                                <th>Lines Required</th>
+                                <th>Status</th>
+                                <th>Claimed At</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for claim in claims %}
+                            <tr>
+                                <td>{{ claim.claimed_by.username }}</td>
+                                <td>{{ claim.quantity }}</td>
+                                <td>{{ claim.lines_required }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ claim.get_status_display }}</span>
+                                </td>
+                                <td>{{ claim.claimed_at|date:"Y-m-d H:i" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card">
+                <div class="card-header">
+                    <h5>{% translate "Blueprint Materials" %}</h5>
+                </div>
+                <div class="card-body">
+                    {% if materials_with_totals %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Material</th>
+                                    <th>Per Unit</th>
+                                    <th>Total (for {{ job.quantity }})</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in materials_with_totals %}
+                                <tr>
+                                    <td>{{ item.material.material_name }}</td>
+                                    <td>{{ item.per_unit }}</td>
+                                    <td><strong>{{ item.total }}</strong></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted">No materials loaded for this blueprint.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
